@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.log
+*.pth
+*.safetensors
+*.part
+*.tmp
+.cache/
+out/
+logs/
+checkpoints
+# 数据和生成产物保留在各自机器，只跟踪数据处理源码
+/dataset/*
+!/dataset/*.py
+Jllama-Vision-928M/
+
+/.idea/
+/TWFA/
+/Jllama-Vision-dataset-scripts.tar.gz

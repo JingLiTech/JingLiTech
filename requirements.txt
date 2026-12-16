@@ -1,0 +1,9 @@
+torch>=2.6,<3
+transformers==4.57.6
+safetensors>=0.5
+huggingface_hub>=0.34,<1
+numpy>=1.26
+Pillow>=10
+datasets>=3.6,<4
+pyarrow>=15
+streamlit>=1.39
