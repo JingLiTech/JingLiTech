@@ -5,6 +5,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pyarrow as pa
@@ -26,6 +27,20 @@ from trainer.trainer_utils import save_weights
 
 
 class StageTests(unittest.TestCase):
+    def test_48_gib_batch_defaults_and_overrides(self):
+        device = SimpleNamespace(name="NVIDIA GeForce RTX 4090", total_memory=48 * (1 << 30))
+        with patch("torch.cuda.is_available", return_value=True), patch("torch.cuda.get_device_properties", return_value=device):
+            for stage, effective in (("1", 128), ("2a", 96), ("2b", 96), ("2c", 96), ("3", 32)):
+                with self.subTest(stage=stage):
+                    args = options(stage, ["--device", "cuda:0"])
+                    self.assertEqual(args.batch_size * args.accumulation_steps, effective)
+                    self.assertEqual(args.max_tiles_per_microbatch, args.batch_size * (1 if stage == "1" else 5))
+            args = options("2b", ["--device", "cuda:0", "--batch_size", "3", "--accumulation_steps", "7"])
+            self.assertEqual((args.batch_size, args.accumulation_steps), (3, 7))
+            device.total_memory = 24 * (1 << 30)
+            args = options("2b", ["--device", "cuda:0"])
+            self.assertEqual((args.batch_size, args.accumulation_steps, args.max_tiles_per_microbatch), (1, 96, 12))
+
     def test_learning_rate_precedence(self):
         args = options("2b", ["--learning_rate", "3e-6"])
         self.assertEqual((args.lr_llm, args.lr_proj, args.lr_vit), (3e-6,)*3)

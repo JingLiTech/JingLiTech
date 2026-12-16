@@ -3,8 +3,12 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT" || return 1
 if [[ -z "${PYTHON:-}" ]]; then
-  PYTHON=/mnt/hdd/hzx/Conda_env/minimind/bin/python
-  [[ -x "$PYTHON" ]] || PYTHON=python3
+  if [[ -x "$ROOT/.venv/bin/python" ]]; then
+    PYTHON="$ROOT/.venv/bin/python"
+  else
+    PYTHON=/mnt/hdd/hzx/Conda_env/minimind/bin/python
+    [[ -x "$PYTHON" ]] || PYTHON=python3
+  fi
 fi
 if [[ -z "${JLLAMA_CACHE:-}" ]]; then
   JLLAMA_CACHE=/mnt/nvme0/hzx_jllama_vision_cache

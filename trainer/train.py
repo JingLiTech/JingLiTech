@@ -34,6 +34,29 @@ STAGES = {
     "3":  ("vlm_dpo", "2b", 1, 32, 2e-7, 2e-7, 0.),
 }
 
+# Microbatch and accumulation measured on the RTX 4090 with 48 GiB.
+RTX4090_48GB = {
+    "1": (16, 8),
+    "2a": (4, 24),
+    "2b": (4, 24),
+    "2c": (2, 48),
+    "3": (2, 16),
+}
+
+
+def runtime_defaults(stage, device):
+    _, _, batch, accumulation, *_ = STAGES[stage]
+    tiles, chunk, workers, checkpoint = 12, 128, 2, 1
+    device = torch.device(device)
+    if device.type == "cuda" and torch.cuda.is_available():
+        gpu = torch.cuda.get_device_properties(device)
+        if "RTX 4090" in gpu.name.upper() and gpu.total_memory >= 46 * (1 << 30):
+            batch, accumulation = RTX4090_48GB[stage]
+            tiles = batch * (1 if stage == "1" else 5)
+            chunk, workers, checkpoint = 512, 8, 0
+    return dict(batch_size=batch, accumulation_steps=accumulation, max_tiles_per_microbatch=tiles,
+                chunk_size=chunk, num_workers=workers, llm_grad_checkpoint=checkpoint)
+
 
 def options(default_stage=None, argv=None):
     pre = argparse.ArgumentParser(add_help=False)
@@ -47,7 +70,7 @@ def options(default_stage=None, argv=None):
         if not stage.startswith("2"):
             p.error("Only Stage 2 may unfreeze the vision tower")
         stage = {0: "2a", 6: "2b", 24: "2c"}[known.unfreeze_vit_layers]
-    prefix, previous, bs, accum, proj, llm, vit = STAGES[stage]
+    prefix, previous, _, _, proj, llm, vit = STAGES[stage]
     p.add_argument("--save_dir", type=Path, default=ROOT / "out")
     p.add_argument("--checkpoint_dir", type=Path, default=ROOT / "checkpoints")
     p.add_argument("--tokenizer_dir", "--qwen_dir", type=Path, default=QWEN_DIR)
@@ -61,11 +84,13 @@ def options(default_stage=None, argv=None):
     p.add_argument("--text_val_data_path", type=Path)
     p.add_argument("--images_root", type=Path)
     p.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
-    for k, v in dict(batch_size=bs, accumulation_steps=accum, max_seq_len=640 if stage=="1" else 2048,
-                     max_tiles_per_microbatch=12, chunk_size=128, seed=42, epochs=1, num_workers=2,
+    for k, v in dict(max_seq_len=640 if stage == "1" else 2048, seed=42, epochs=1,
                      eval_max_batches=0, log_interval=10, save_interval=400, eval_interval=200,
-                     max_steps=0, calibrate_norm=1, llm_grad_checkpoint=1, length_norm=0).items():
+                     max_steps=0, calibrate_norm=1, length_norm=0).items():
         p.add_argument("--" + k, type=int, default=v)
+    for name in ("batch_size", "accumulation_steps", "max_tiles_per_microbatch", "chunk_size", "num_workers"):
+        p.add_argument("--" + name, type=int)
+    p.add_argument("--llm_grad_checkpoint", type=int, choices=(0, 1))
     rates = {"lr_proj": proj, "lr_llm": llm, "lr_vit": vit}
     for name in rates:
         p.add_argument("--" + name, type=float, help="Group peak LR, overrides --learning_rate")
@@ -75,6 +100,9 @@ def options(default_stage=None, argv=None):
     p.add_argument("--learning_rate", type=float, help="Peak LR for all trainable groups unless overridden")
     args = p.parse_args(argv)
     args.stage = stage
+    for name, default in runtime_defaults(stage, args.device).items():
+        if getattr(args, name) is None:
+            setattr(args, name, default)
     for name, default in rates.items():
         if getattr(args, name) is None:
             setattr(args, name, args.learning_rate if args.learning_rate is not None else default)
@@ -90,6 +118,8 @@ def options(default_stage=None, argv=None):
     if min(args.epochs, args.batch_size, args.accumulation_steps, args.max_seq_len, args.chunk_size,
            args.max_tiles_per_microbatch, args.log_interval, args.save_interval, args.eval_interval) <= 0:
         p.error("Training sizes and intervals must be positive")
+    if args.num_workers < 0:
+        p.error("--num_workers must be nonnegative")
     if stage == "1" and args.from_weight:
         p.error("Stage 1 loads --qwen_dir and --vision_weight_path directly")
     if previous and not args.from_weight:
@@ -156,11 +186,14 @@ def make_loader(path, tokenizer, config, args, training):
                                       args.max_tiles_per_microbatch, shuffle=training, seed=args.seed)
     collate = partial(vlm_dpo_collate_fn if dpo else vlm_collate_fn,
                       pad_token_id=tokenizer.pad_token_id, max_length=args.max_seq_len)
-    return DataLoader(dataset, batch_sampler=sampler, collate_fn=collate, num_workers=args.num_workers)
+    return DataLoader(dataset, batch_sampler=sampler, collate_fn=collate, num_workers=args.num_workers,
+                      pin_memory=torch.device(args.device).type == "cuda",
+                      persistent_workers=not training and args.num_workers > 0)
 
 
 def move(batch, device, image_token_id=None):
-    moved = {k: v.to(device) if torch.is_tensor(v) else v for k, v in batch.items()}
+    non_blocking = torch.device(device).type == "cuda"
+    moved = {k: v.to(device, non_blocking=non_blocking) if torch.is_tensor(v) else v for k, v in batch.items()}
     if image_token_id is not None:
         keys = ("input_ids",) if "input_ids" in batch else ("chosen_input_ids", "rejected_input_ids")
         moved["image_token_count"] = sum(int(batch[k].eq(image_token_id).sum()) for k in keys)
@@ -368,6 +401,9 @@ def main(default_stage=None):
         raise ValueError("This trainer runs on one GPU. Launch without torchrun.")
     if not args.data_path.is_file() or not args.data_path.stat().st_size:
         raise FileNotFoundError(f"Missing or empty training data {args.data_path}. Run ./build_datasets.sh first.")
+    print(f"Stage {args.stage} device={args.device} batch={args.batch_size} accumulation={args.accumulation_steps} "
+          f"tile_cap={args.max_tiles_per_microbatch} chunk={args.chunk_size} workers={args.num_workers} "
+          f"activation_checkpointing={args.llm_grad_checkpoint}", flush=True)
     setup_seed(args.seed)
     args.save_dir.mkdir(parents=True, exist_ok=True)
     tok = load_tokenizer(args.tokenizer_dir)

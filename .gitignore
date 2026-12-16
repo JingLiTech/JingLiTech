@@ -15,5 +15,6 @@ checkpoints
 Jllama-Vision-928M/
 
 /.idea/
+/.venv/
 /TWFA/
 /Jllama-Vision-dataset-scripts.tar.gz
