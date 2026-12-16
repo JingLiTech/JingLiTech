@@ -48,8 +48,14 @@ run_stage() {
   else
     if [[ -n "$previous" ]]; then set -- --from_weight "$previous" "$@"; fi
     echo "Starting Stage $stage"
-    "$PYTHON" -m trainer.train --stage "$stage" --checkpoint_dir "$ckpt" --save_dir "$out" \
-      --dataset_dir "$data" "$@"
+    (
+      if [[ "$stage" == 2b ]]; then
+        # PyTorch 2.9.1 reads this variable for expandable segments.
+        export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+      fi
+      exec "$PYTHON" -m trainer.train --stage "$stage" --checkpoint_dir "$ckpt" --save_dir "$out" \
+        --dataset_dir "$data" "$@"
+    )
     [[ -s "$last" ]] || exit 1
     touch "$marker"
   fi
