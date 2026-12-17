@@ -27,9 +27,9 @@
 
 为定量检验模型是否真正利用了视觉特征而非依赖文本先验猜答案，`scripts/eval_visual_reliance.py` 对同一批确定性视觉问答样本（默认最多 500 道）分别在三种图像输入条件下执行推理：
 
-1. **真实原图组（$I_{\text{orig}}$）**：正常输入对应测试图片；
-2. **块乱序破坏组（$I_{\text{shuf}}$）**：将原图切为 $8 \times 8$ 块后随机打乱空间排列（保留色彩统计分布，破坏空间结构与文字可读性）；
-3. **空白均值图组（$I_{\text{blank}}$）**：输入全 `(128, 128, 128)` 中性灰空白图（完全剥夺视觉信息）。
+1. **真实原图组**（$I_{\text{orig}}$）：正常输入对应测试图片；
+2. **块乱序破坏组**（$I_{\text{shuf}}$）：将原图切为 $8 \times 8$ 块后随机打乱空间排列（保留色彩统计分布，破坏空间结构与文字可读性）；
+3. **空白均值图组**（$I_{\text{blank}}$）：输入全 `(128, 128, 128)` 中性灰空白图（完全剥夺视觉信息）。
 
 **核心诊断判据**：
 - **视觉准确率增益**：$\Delta \text{Acc}_{\text{vis}} = \text{Acc}(I_{\text{orig}}) - \max\!\big(\text{Acc}(I_{\text{shuf}}), \, \text{Acc}(I_{\text{blank}})\big)$；
@@ -67,7 +67,9 @@
 
 PPL 增幅按（微调后 PPL / 原始 PPL − 1）计算。准确率类相对退化率定义为：
 
-$$\text{Relative Degradation} = \frac{\text{Score}(\text{Qwen3-0.6B}) - \text{Score}(\text{Stage 2B / 3})}{\max(\text{Score}(\text{Qwen3-0.6B}), 10^{-6})} \times 100\%$$
+$$
+\text{Relative Degradation} = \frac{\text{Score}(\text{Qwen3-0.6B}) - \text{Score}(\text{Stage 2B / 3})}{\max(\text{Score}(\text{Qwen3-0.6B}), 10^{-6})} \times 100\%
+$$
 
 若退化率超出阈值，优先在下一轮微调中将纯文本回放占比从 `15%` 上调至 `20%~25%` 或下调语言主干学习率（详见 [ablation.md](./ablation.md)）。
 
