@@ -2,6 +2,48 @@
 
 语言基座由 Qwen3-0.6B 提供。无需构建纯文本预训练二进制流或先训练语言 SFT。混合微调使用可选的原始文本对话回放，统一由 Qwen3 分词。旧 uint16 打包文件无法表示 Qwen3 词元 ID。
 
+## 当前实装训练集清单
+
+下表为当前训练服务器已构建并投入训练的全部数据集（对应 `dataset/` 下的正式文件与 `dataset/val/build_report.json`、`dataset/stage2b_specialized/report.json`）。Stage 2A / 2B 启动时会自动并入 `model_identity_sft.jsonl`，Stage 2B（及可选 2C）还会自动并入 `stage2b_specialized/train.jsonl`。
+
+| 阶段 | 文件 | `source` 标签 | 样本数 | 数据来源与用途 |
+|---|---|---|---:|---|
+| 1 | `vlm_pretrain_train.jsonl` | `cc3m_595k_bilingual` | 292,014 | Chinese-LLaVA + CC3M-595K 双语图像描述 |
+| 1 | `vlm_pretrain_train.jsonl` | `minimind_v_pretrain_i2t` | 241,167 | MiniMind-V 单图描述对齐 |
+| 1 | `vlm_pretrain_train.jsonl` | `sharegpt4v_pt` | 145,370 | ShareGPT4V-PT 详细描述 |
+| **1 合计** | | | **678,551** | 对应验证集 `val/vlm_pretrain_val.jsonl`（2,000） |
+| 2A | `vlm_sft_2a_train.jsonl` | `tallyqa` | 164,136 | TallyQA 计数与视觉问答 |
+| 2A | `vlm_sft_2a_train.jsonl` | `llava_300k_zh` | 143,119 | 中文/双语 LLaVA 多轮指令 |
+| 2A | `vlm_sft_2a_train.jsonl` | `llava_instruct_150k` | 143,119 | 原版 LLaVA-Instruct 英文指令 |
+| 2A | `vlm_sft_2a_train.jsonl` | `refcoco` | 75,174 | RefCOCO 空间指代框定位 |
+| 2A | `vlm_sft_2a_train.jsonl` | `vqav2` | 58,604 | VQAv2 通用视觉问答 |
+| 2A | `vlm_sft_2a_train.jsonl` | `sharegpt4v_instruct` | 50,433 | ShareGPT4V-Instruct 细粒度指令 |
+| 2A | `vlm_sft_2a_train.jsonl` | `docvqa` | 38,105 | DocVQA 文档理解 |
+| 2A | `vlm_sft_2a_train.jsonl` | `rects_zh_ocr` | 19,488 | ReCTS 中文场景文字 OCR |
+| 2A | `vlm_sft_2a_train.jsonl` | `llavar_ocr` | 19,164 | LLaVAR 文字密集图像微调 |
+| 2A | `vlm_sft_2a_train.jsonl` | `chartqa` | 17,292 | ChartQA 图表理解与数值问答 |
+| 2A | `vlm_sft_2a_train.jsonl` | `sft_t2t` | 86,416 | 纯文本 SFT 回放（与 `coig_cqia` 合计占 15.0%） |
+| 2A | `vlm_sft_2a_train.jsonl` | `coig_cqia` | 42,166 | COIG-CQIA 中文纯文本回放 |
+| 2A / 2B | `model_identity_sft.jsonl` | `model_identity_sft` | 256 | 中英文模型身份问答（默认 SFT 自动加载） |
+| **2A 合计** | | | **857,472** | 主训练集 857,216 + 身份集 256；验证集 `val/vlm_sft_val.jsonl`（2,000）+ `val/llm_sft_val.jsonl`（1,964） |
+| 2B | `vlm_sft_2b_train.jsonl` | `refcoco` | 75,174 | 高分辨率框定位子集 |
+| 2B | `vlm_sft_2b_train.jsonl` | `docvqa` | 38,105 | 高分辨率文档理解子集 |
+| 2B | `vlm_sft_2b_train.jsonl` | `rects_zh_ocr` | 19,488 | 中文场景 OCR 子集 |
+| 2B | `vlm_sft_2b_train.jsonl` | `llavar_ocr` | 19,164 | 英文密集文字子集 |
+| 2B | `vlm_sft_2b_train.jsonl` | `chartqa` | 17,292 | 图表理解子集 |
+| 2B | `vlm_sft_2b_train.jsonl` | `sft_t2t` | 15,568 | 纯文本回放（与 `coig_cqia` 合计占 15.0%） |
+| 2B | `vlm_sft_2b_train.jsonl` | `coig_cqia` | 14,295 | 中文纯文本回放 |
+| 2B 专项 | `stage2b_specialized/train.jsonl` | `lusitano_v2_defect_box` | 17,505 | LUSITANOv2 布匹瑕疵定位（专项验证 4,999） |
+| 2B 专项 | `stage2b_specialized/train.jsonl` | `synth_jdoc_ja_ocr` | 17,054 | Synth-JDoc 日文文档 OCR（专项验证 898） |
+| **2B 合计** | | | **233,901** | 主训练集 199,086 + 专项 34,559 + 身份集 256；另含固定评测抽样 `stage2b_eval_600.jsonl`（600） |
+| 3 | `vlm_dpo_train.jsonl` | `rlaif_v` | 40,510 | RLAIF-V 图文偏好对 |
+| 3 | `vlm_dpo_train.jsonl` | `ultrafeedback` | 6,395 | UltraFeedback 英文纯文本偏好对 |
+| 3 | `vlm_dpo_train.jsonl` | `ultrafeedback_zh` | 6,382 | UltraFeedback 中文纯文本偏好对 |
+| 3 | `vlm_dpo_train.jsonl` | `rlhf_v` | 5,072 | RLHF-V 图文偏好对 |
+| **3 合计** | | | **58,359** | 纯文本偏好对占 21.9%；另含调参集 `vlm_dpo_tune_5k.jsonl`（5,000）与验证集 `val/vlm_dpo_val.jsonl`（846） |
+
+评测防泄露隔离集位于 `dataset/benchmark_holdout/`，覆盖 `chartqa`、`docvqa`、`mathvista`、`mmbench_cn`、`ocrbench`、`pope`、`refcoco`（本轮构建共拦截 103,879 张重合图像和 10 条纯文本）。缓存目录 `$JLLAMA_CACHE/raw_vlm/sources/` 中保留的早期分片（如 `llava_cot`、`ai2d`、`st_vqa`、`synthdog_zh_ocr`、`replay_en`）未合入上述最终训练集。
+
 ## 本地输入
 
 在 `$JLLAMA_CACHE/raw_vlm` 或 `--raw_vlm_dir` 指定的目录中准备下列文件，图像路径相对于该目录。每行是一个 JSON 对象，UTF-8 编码。数据构建器读取本地文件，表中的公开数据需要先下载或转换。
@@ -27,13 +69,15 @@
 
 只有用户消息可以包含 `<image>`，数量与图片一一对应。完全省略时自动添加到首个用户消息。纯文本使用 `"images":[]`。不要手工写入 Qwen3 视觉占位符或角色头。DPO 对话最后一轮必须是不同的助手回答，前缀完全相同。构建与训练共用 [编码逻辑](../dataset/encoding.py)，拒绝超长、缺图、无有效监督和不匹配的样本。推理采用同一聊天模板和图像处理。
 
-## 候选来源与预算
+## 通用构建接口与预算参考
 
-| 阶段 | 建议来源 | 说明 |
+下表列出数据构建器与转换脚本默认识别的基础目录与建议来源（不含上文混合配方与 Stage 2B 专项补充，具体实装清单以「当前实装训练集清单」为准）：
+
+| 阶段 | 构建器支持的来源 | 说明 |
 |---|---|---|
 | 1 | [MiniMind-V](https://huggingface.co/datasets/jingyaogong/minimind-v_dataset) | 可直接读取 `minimind-v_dataset/pretrain_i2t.parquet`，256×256 图片只作单切片对齐 |
 | 1 | [Chinese-LLaVA](https://huggingface.co/datasets/LinkSoul/Chinese-LLaVA-Vision-Instructions) | 将对应 CC3M 标注放入 `Chinese-LLaVA-Vision-Instructions/chat_translated.json`，与 [CC3M-595K](https://huggingface.co/datasets/liuhaotian/LLaVA-CC3M-Pretrain-595K) 解压到 `LLaVA-CC3M-Pretrain-595K/images/` 的 GCC 图片匹配 |
-| 2 | LLaVA-Instruct、[LLaVA-CoT](https://huggingface.co/datasets/Xkev/LLaVA-CoT-100k) | 识别 `LLaVA-Instruct-150K/llava_v1_5_mix665k.json` 和 `LLaVA-CoT-100k/train.jsonl`，图源放入 `coco_and_mix_images/` |
+| 2 | LLaVA-Instruct、[LLaVA-CoT](https://huggingface.co/datasets/Xkev/LLaVA-CoT-100k)（可选，当前未合入） | 识别 `LLaVA-Instruct-150K/llava_v1_5_mix665k.json` 和 `LLaVA-CoT-100k/train.jsonl`，图源放入 `coco_and_mix_images/` |
 | 2 | ChartQA、DocVQA、RefCOCO、中文场景文字 | 先转为 stage2.jsonl，保留任务来源和原图语言。中文提问不代表图中包含汉字 |
 | 3 | RLAIF-V、RLHF-V、UltraFeedback | 先转为 dpo.jsonl，纯文本偏好对建议约占 20% |
 
