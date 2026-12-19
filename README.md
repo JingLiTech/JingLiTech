@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="4500" height="140" alt="image" src="https://github.com/user-attachments/assets/873f8f8d-67e5-436c-b24d-57db5ec6837d" />
+<img width="450" height="140" alt="image" src="https://github.com/user-attachments/assets/873f8f8d-67e5-436c-b24d-57db5ec6837d" />
 
 **AI Visual Inspection Systems — Action, OCR, Measurement & Defect Detection**
 
