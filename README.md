@@ -1,7 +1,7 @@
 <div align="center">
 
-<img src="logo.png" alt="J.L.TECH" width="360" />
-<img width="643" height="508" alt="image" src="https://github.com/user-attachments/assets/b4acb582-ee13-44aa-8ec3-27955f90aaea" />
+<img width="900" height="280" alt="image" src="https://github.com/user-attachments/assets/873f8f8d-67e5-436c-b24d-57db5ec6837d" />
+
 **AI Visual Inspection Systems — Action, OCR, Measurement & Defect Detection**
 
 **AI 视觉检测系统 —— 动作行为、OCR、测量与缺陷识别**
