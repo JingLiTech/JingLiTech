@@ -2,15 +2,15 @@
 
 <img width="450" height="140" alt="image" src="https://github.com/user-attachments/assets/873f8f8d-67e5-436c-b24d-57db5ec6837d" />
 
+Wuhan Jingli Technology Co., Ltd. · Wuhan, China
+
+武汉晶力技术有限公司 · 中国武汉
+
 **AI Visual Inspection Systems — Action, OCR, Measurement & Defect Detection**
 
 **AI 视觉检测系统 —— 动作行为、OCR、测量与缺陷识别**
 
 [![Website](https://img.shields.io/badge/Website-jingli--tech.com-1f6feb?style=for-the-badge)](https://jingli-tech.com)
-
-Wuhan Jingli Technology Co., Ltd. · Wuhan, China
-
-武汉晶力技术有限公司 · 中国武汉
 
 **[English](#english) · [中文](#cn)**
 
