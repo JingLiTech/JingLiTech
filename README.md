@@ -1,6 +1,6 @@
 <div align="center">
 
-# J.L.TECH
+<img src="logo.png" alt="J.L.TECH" width="360" />
 
 **AI Visual Inspection Systems — Action, OCR, Measurement & Defect Detection**
 
