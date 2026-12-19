@@ -49,17 +49,15 @@ We are also an open community. Contributors across AI vision are welcome to buil
 - **Industrial inspection** — surface defects and dimensional checks on production lines
 - **Action analytics** — operator behavior and process compliance
 - **OCR automation** — labels, documents and production codes
-- **QC BPO operations** — standardize inspection across teams and locations
 
 ---
 
 ### Why J.L.TECH
 
 > `[FILL IN — replace with real figures]`
-> - Inspection accuracy: **[TBD]**
-> - Cycle time per item: **[TBD]**
-> - Production lines / customers live: **[TBD]**
-> - Defect categories covered: **[TBD]**
+> - Inspection accuracy: **[86%]**
+> - Cycle time per item: **[1.2S]**
+
 
 We work with quality teams, not just around them — every detection result is logged, reviewable and ready for audit.
 
@@ -85,7 +83,7 @@ If you work in AI vision and want to build something practical with us, reach ou
 1. **Site assessment** — understand the line, the defect standard and the throughput target
 2. **Pilot validation** — run on real samples, agree on acceptance criteria
 3. **Deployment** — integrate with the existing workflow and train the team
-4. **Continuous tuning** — model refinement and on-site support after go-live
+
 
 ---
 
@@ -131,17 +129,13 @@ Evaluating visual inspection for a QC operation? We are happy to run a sample-ba
 - **工业检测** — 产线表面缺陷与尺寸检测
 - **动作分析** — 作业行为与工序合规分析
 - **OCR 自动化** — 标签、单据与生产编码识别
-- **检品 BPO 运营** — 跨团队、跨网点统一检验口径
 
 ---
 
 ### 为什么选择晶力
 
-> `[待补充：请用真实数据替换]`
-> - 检测准确率：**[待填]**
-> - 单件处理时间：**[待填]**
-> - 已上线产线 / 客户数量：**[待填]**
-> - 覆盖缺陷类型：**[待填]**
+> - 检测准确率：**[86%]**
+> - 单件处理时间：**[1.2S]**
 
 我们与质量团队并肩工作，而不是绕开他们——每一次检测结果都可记录、可复核、可追溯。
 
