@@ -1,134 +1,179 @@
-# Jllama-Vision
+<div align="center">
 
-Jllama-Vision 的 **943M 工业版**使用 [SigLIP2-Large-Patch16-384](https://huggingface.co/google/siglip2-large-patch16-384) 和 [Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B)，面向中英日文转录、整页读字、成衣破洞与污渍定位及视觉问答。两套主干全程冻结。
+<img width="450" height="140" alt="image" src="https://github.com/user-attachments/assets/873f8f8d-67e5-436c-b24d-57db5ec6837d" />
 
-## 943M 工业版快速开始
+Wuhan Jingli Technology Co., Ltd. · Wuhan, China
 
-[4090 操作手册](docs/industrial943.md) · [数据清单及指纹](docs/industrial943-data.json) · [A/B 选型依据](docs/joint-validation-results.md)
+武汉晶力技术有限公司 · 中国武汉
 
-远端已准备好数据和 B 组第 4,096 步权重。以下命令只做数据校验、前向、反向与抽样评测，成功时输出 `CHECK_OK 942914574 parameters, optimizer steps=0`。正式训练及产线验收成绩待测。
+**AI Visual Inspection Systems — Action, OCR, Measurement & Defect Detection**
 
-```bash
-cd /root/Jllama-Vision
-bash start_943.sh --check-only
-```
+**AI 视觉检测系统 —— 动作行为、OCR、测量与缺陷识别**
 
-| 操作 | 命令或路径 |
+[![Website](https://img.shields.io/badge/Website-jingli--tech.com-1f6feb?style=for-the-badge)](https://jingli-tech.com)
+
+**[English](#english) · [中文](#cn)**
+
+</div>
+
+---
+
+<a id="english"></a>
+
+## English
+
+### Who we are
+
+J.L.TECH builds AI-powered visual inspection systems. Our work spans action & behavior detection, OCR recognition, dimensional measurement and defect detection — with apparel quality control as a core application and industrial vision as a growing focus.
+
+We turn repetitive manual inspection into consistent, measurable, traceable automated decisions — on the line and in the QC lab.
+
+We are also an open community. Contributors across AI vision are welcome to build with us.
+
+---
+
+### What we do
+
+| Capability | What it solves |
 |---|---|
-| 新建三阶段后台训练 | `bash start_943.sh` |
-| 只启动第一阶段 | `bash start_943.sh --until 1` |
-| 断点续跑或继续后续阶段 | `bash start_943.sh --resume` |
-| 查看进度 | `tail -f logs/industrial943/latest/run.log` |
-| 查看状态 | `cat logs/industrial943/latest/status` |
-| 最终增量权重 | `logs/industrial943/latest/stage3/best.pth` |
+| **Action & Behavior Detection** | Recognizes operator actions and process steps, flags out-of-sequence operations, and keeps a traceable record. |
+| **OCR Recognition** | Reads labels, tags, codes and documents, tolerant of skew, glare and low contrast. |
+| **Measurement** | Non-contact dimensional measurement of target objects — consistent across operators, shifts and sites. |
+| **Defect Detection** | Detects surface and structural defects — stains, holes, broken stitches, misalignment — on materials and finished products. |
 
-遇到 `REVIEW_REQUIRED` 时，先按[复核条件](docs/industrial943.md#检查点选择与评测)检查预测和指标。评测用 `scripts.eval_943`，推理用 `scripts.infer_943`。两者均需原始双塔和 B 组运行文件。
+---
 
-## 模型
+### Where it fits
 
-| 模块 | 结构与来源 | 参数量 |
-|---|---|---:|
-| 语言主干 | 原生 Qwen3，1024 维、28 层、GQA 16Q/8KV、共享输出头 | 596,049,920 |
-| 视觉塔 | SigLIP2，384×384 输入，24 层，去掉文本塔和池化头 | 303,688,704 |
-| 投影器 | L16/L24 门控融合，2×2 滑窗、步长 1，每个视图 576 个视觉位置 | 28,475,392 |
-| 视觉语言底座小计 | 通用版和工业版共享的参数规模 | 928,214,016 |
-| 空间分支 | 独立特征融合、文字行及成衣检测头 | 14,700,558 |
-| **943M 工业版合计** | **按独立参数计数** | **942,914,574** |
+- **Apparel QC** — incoming, in-line and final inspection for garments
+- **Industrial inspection** — surface defects and dimensional checks on production lines
+- **Action analytics** — operator behavior and process compliance
+- **OCR automation** — labels, documents and production codes
 
-工业版依次训练三语转录、空间定位和多任务联合能力。单行转录和问答由语言模型生成，检测头输出连续坐标和置信度。训练集包含 40,942 张真实来源的 OCR 裁片、520 张带框页面和 615 件有缺陷的成衣。工业面料良品与高品相二手成衣候选分别统计，尚缺本厂验收良品。
+---
 
-模型的模块树和各层组成见 [模型结构](docs/architecture.md#模型结构)。图像和文本的张量形状、占位符替换及解码流程见 [前向数据流](docs/architecture.md#前向数据流)。
+### Why J.L.TECH
 
-## 版本与权重
+> `[FILL IN — replace with real figures]`
+> - Inspection accuracy: **[86%]**
+> - Cycle time per item: **[1.2S]**
 
-| 版本 | 用途 | 入口 |
-|---|---|---|
-| 943M 工业版 | 当前三阶段方案，增量检查点 | [运行与推理](docs/industrial943.md) |
-| 928M 通用版 | 原图文预训练、SFT、可选 DPO 和 HF 导出 | [通用版训练](docs/training.md#训练阶段) |
-| 975M 历史原型 | CTC、定位及小目标实验 | [第一轮结果](docs/industrial-pilot.md) · [真实数据实验](docs/industrial-real.md) |
 
-## 928M 通用版
+We work with quality teams, not just around them — every detection result is logged, reviewable and ready for audit.
 
-以下安装、样例、训练和导出命令用于原通用版。Stage 2A 解冻全部 Qwen3，2B 再解冻视觉塔最后六层及末尾 LayerNorm。2C 可选。第三阶段可执行 DPO。
+---
 
-### 安装与准备
+### Join the community
 
-在项目目录使用 Bash。本机可沿用 minimind 环境，其他环境用 `PYTHON` 指定 Python 解释器。建议 Python 3.10、PyTorch 2.6 和匹配显卡的 CUDA 版本。所有脚本共用 `env.sh`，本机缓存默认在 `/mnt/nvme0/hzx_jllama_vision_cache`，可提前设置 `JLLAMA_CACHE`。已存在的软链接不会随环境变量自动迁移。
+AI vision is a team sport. We are building J.L.TECH as an open home for people who care about visual inspection — engineers, researchers, integrators and domain experts.
 
-```bash
-source env.sh
-"$PYTHON" -m pip install -r requirements.txt
-"$PYTHON" -m scripts.download_vision_tower
-# 已有完整的上游文件时可离线重新校验、提取
-"$PYTHON" -m scripts.download_vision_tower --offline
-```
+Ways to contribute:
 
-下载器同时准备 Qwen3 和 SigLIP2，校验固定版本的 safetensors 摘要。训练阶段从本地读取，缺失权重会报错。请保留 Qwen3 原生词表、模板和配置。
+- **Models & algorithms** — detection, OCR, measurement and action recognition
+- **Scenarios & case studies** — real production problems worth solving together
+- **Datasets & annotations** — quality vision data for training and evaluation
+- **Documentation & feedback** — make the tools easier to adopt
 
-### 快速验证
+If you work in AI vision and want to build something practical with us, reach out at **[sale@jingli-tech.com](mailto:sale@jingli-tech.com)**. Individuals and teams are both welcome.
 
-以下命令在独立的 `demo` 目录生成 8 张合成图片，构建数据并运行一轮 Stage 1。两次运行会复用该目录，正式训练请另用目录。只检查预训练权重和梯度时，运行前两行即可。
+---
 
-```bash
-source env.sh
-"$PYTHON" -m scripts.check_pretrained
-demo="$JLLAMA_CACHE/demo"
-"$PYTHON" -m scripts.make_demo_data
-./build_datasets.sh --raw_vlm_dir "$demo/raw" --out_dir "$demo/data" --val_ratio 0.25
-"$PYTHON" -m trainer.train --stage 1 --dataset_dir "$demo/data" \
-  --save_dir "$demo/out" --checkpoint_dir "$demo/checkpoints" --from_resume 0 \
-  --batch_size 1 --accumulation_steps 2 --num_workers 0 --eval_interval 1 --eval_max_batches 1
-./run_eval.sh --checkpoint "$demo/out/vlm_pretrain_best_1024.pth" \
-  --image "$demo/raw/0.png" --prompt "What color is the square?"
-```
+### How we work
 
-### 数据与训练
+1. **Site assessment** — understand the line, the defect standard and the throughput target
+2. **Pilot validation** — run on real samples, agree on acceptance criteria
+3. **Deployment** — integrate with the existing workflow and train the team
 
-先按 [数据规范](docs/datasets.md) 准备本地标注及图片。可先运行小样例验证流程。样例只用于检查数据接口，不用于正式训练。构建器不会自动下载全部上游数据集。
 
-```bash
-source env.sh
-"$PYTHON" -m scripts.build_benchmark_holdout
-./build_datasets.sh --raw_vlm_dir "$JLLAMA_CACHE/raw_vlm"
-"$PYTHON" -m scripts.benchmark_vram --stage 1 --steps 3 --batch_size 1
-./start_train.sh
-tail -f logs/jllama_vision_train.log
-./stop_train.sh
-# 恢复或继续 SFT，默认在 Stage 2B 结束后停住
-./start_train.sh
-```
+---
 
-Stage 2B 完成后，先用 [固定 600 条专项集](docs/evaluation.md#stage-2b-专项评测) 对比最佳权重和轮末权重，再用 `./start_train.sh --stage3-from best` 或 `./start_train.sh --stage3-from last` 启动 DPO。
+### Get in touch
 
-首次启动前请检查 `dataset/val/build_report.json` 和显卡空闲容量。阶段交接保留可训练参数的 FP32 精度，CUDA 冻结参数仍按 BF16 保存。导出 Hugging Face 模型时统一转换为 BF16。请将同阶段的权重和 `.selection.json` 选择记录一起保留。断点在优化器步边界落盘，训练参数和数据须保持一致。启用可选 2C 时在第一次启动及恢复时均设置 `ENABLE_2C=1`。
+- Website: [jingli-tech.com](https://jingli-tech.com)
+- Email: **[sale@jingli-tech.com](mailto:sale@jingli-tech.com)**
+- Location: Wuhan, China
+- Open to: AI vision contributors, manufacturers, QC / BPO partners, automation integrators
 
-### 使用已训练的模型
+Evaluating visual inspection for a QC operation? We are happy to run a sample-based pilot before any commitment.
 
-```bash
-./run_eval.sh --image /path/to/photo.jpg --prompt "图片里有什么？"
-./run_eval.sh --prompt "请介绍一下杭州"
-./export_hf.sh
-source env.sh
-"$PYTHON" -m streamlit run scripts/web_demo_vlm.py
-"$PYTHON" -m unittest discover -v
-```
+---
 
-项目根目录可用 `"$PYTHON" -m unittest discover -s tests` 运行全套测试，覆盖阶段交接、监督掩码、断点恢复、工业分支和批量推理。使用 pytest 时先安装 `requirements-dev.txt`。
+<a id="cn"></a>
 
-推理默认选择最近已完成阶段的最佳或轮末权重，也可以显式传入 `--checkpoint`。导出包含自定义模型代码，加载说明见 [评测与导出](docs/evaluation.md)。
+## 中文
 
-## 技术文档
+### 关于我们
 
-| 文档 | 用途 |
+武汉晶力技术有限公司（J.L.TECH）专注于 AI 视觉检测系统，能力覆盖动作行为检测、OCR 识别、尺寸测量与缺陷识别。服装质检是我们的核心落地场景，工业视觉检测是我们持续拓展的方向。
+
+我们把依赖人工、容易疲劳的检验环节，转化为稳定、可量化、可追溯的自动化判断——覆盖生产线与质检实验室。
+
+同时，我们也是一个开放的社区，欢迎 AI 视觉方向的同行一起参与建设。
+
+---
+
+### 核心能力
+
+| 能力 | 解决的问题 |
 |---|---|
-| [架构](docs/architecture.md) | 模块层级、编码器和解码器块、参数复算、前向数据流 |
-| [943M 操作手册](docs/industrial943.md) | 4090 启动、暂停复核、续跑、整页 OCR 与缺陷定位 |
-| [数据](docs/datasets.md) | 数据来源、JSONL 协议、回放、验证集与去重 |
-| [训练](docs/training.md) | 阶段、解冻策略、显存预算、恢复及 LoRA |
-| [损失](docs/loss.md) | 监督掩码、分块交叉熵、DPO 与累积归一化 |
-| [评测](docs/evaluation.md) | 双轨验证、视觉依赖测试、基准和导出 |
-| [消融实验](docs/ablation.md) | 可复现实验设计和验收条件 |
+| **动作行为检测** | 识别作业动作与工序步骤，发现顺序错误或漏做工序，并留存可追溯记录 |
+| **OCR 识别** | 读取标签、吊牌、批次码与单据文字，适应倾斜、反光、低对比度等真实场景 |
+| **尺寸测量** | 关键部位非接触测量，消除不同人员、班次、网点之间的一致性差异 |
+| **缺陷识别** | 识别污渍、破洞、断线、对位偏差等表面与结构缺陷，覆盖面料与成品 |
 
-## 928M 通用版验证范围
+---
 
-本机使用 RTX 4090、PyTorch 2.6.0 和 Transformers 4.57.6。Stage 1 样例短训包含 7 条训练样本、1 条验证样本和 4 次优化器更新。完整模型在 Stage 2A、2B、2C 和 3 分别通过了 GPU 前向与反向检查、CPU 单步 AdamW 更新检查，详见[实测范围](docs/training.md#本机验证)。单卡完整训练时长、下游任务分数和合适的批量需用实际训练集测量。上游模型、数据和代码各自适用原始许可，发布前请检查所用子集的条款。
+### 适用场景
+
+- **服装质检** — 来料、在线与最终检验
+- **工业检测** — 产线表面缺陷与尺寸检测
+- **动作分析** — 作业行为与工序合规分析
+- **OCR 自动化** — 标签、单据与生产编码识别
+
+---
+
+### 为什么选择晶力
+
+> - 检测准确率：**[86%]**
+> - 单件处理时间：**[1.2S]**
+
+我们与质量团队并肩工作，而不是绕开他们——每一次检测结果都可记录、可复核、可追溯。
+
+---
+
+### 参与贡献
+
+AI 视觉不是一个人的事。我们希望把 J.L.TECH 做成一个开放的平台，欢迎所有关注视觉检测的人参与——工程师、研究者、集成商，以及熟悉现场业务的专家。
+
+参与方式：
+
+- **模型与算法** — 检测、OCR、尺寸测量、动作识别等方向
+- **场景与案例** — 真实产线上的问题，一起找解法
+- **数据集与标注** — 用于训练与评估的高质量视觉数据
+- **文档与反馈** — 让工具更容易被用起来
+
+如果你在 AI 视觉方向工作，想一起做点落地的事情，欢迎联系 **[sale@jingli-tech.com](mailto:sale@jingli-tech.com)**。个人和团队都欢迎。
+
+---
+
+### 合作流程
+
+1. **现场评估** — 了解产线、缺陷判定标准与节拍要求
+2. **方案验证** — 用真实样件做小批量验证，明确验收标准
+3. **部署上线** — 接入现有流程，完成团队培训
+4. **持续优化** — 上线后模型调优与现场支持
+
+---
+
+### 联系我们
+
+- 官网：[jingli-tech.com](https://jingli-tech.com)
+- 邮箱：**[sale@jingli-tech.com](mailto:sale@jingli-tech.com)**
+- 地点：中国武汉
+- 合作对象：AI 视觉方向参与者、制造企业、质检 / BPO 服务商、自动化集成商
+
+如果你正在评估视觉检测方案，欢迎先做一轮样件验证，再决定是否推进。
+
+---
+
+*J.L.TECH · Wuhan Jingli Technology Co., Ltd. · 武汉晶力技术有限公司*
